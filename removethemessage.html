@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Secret Message Generator</title>
+    <style>
+        body { font-family: Arial; text-align: center; margin-top: 50px; }
+        #box { border: 1px solid #ccc; padding: 20px; width: 350px; margin: auto; border-radius: 8px; }
+        textarea { width: 100%; }
+        button { padding: 8px 15px; margin-top: 10px; cursor: pointer; }
+        #linkArea { margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div id="box">
+    <h3>Create Secret Message</h3>
+    <textarea id="msg" rows="4"></textarea><br>
+    <button onclick="generateLink()">Generate Secret Link</button>
+    <div id="linkArea"></div>
+</div>
+
+<script>
+function generateLink() {
+    const message = document.getElementById("msg").value;
+
+    if(message.trim() === "") {
+        alert("Enter message first!");
+        return;
+    }
+
+    // Create unique id
+    const id = Math.random().toString(36).substring(2,10);
+
+    // Store message
+    localStorage.setItem("secret_" + id, message);
+
+    const link = window.location.href.split("?")[0] + "?id=" + id;
+
+    document.getElementById("linkArea").innerHTML =
+        `<p>Share this link:</p>
+         <a href="${link}" target="_blank">${link}</a>`;
+}
+
+// ===============================
+// Receiver Logic
+// ===============================
+
+const params = new URLSearchParams(window.location.search);
+const id = params.get("id");
+
+if(id) {
+    const key = "secret_" + id;
+    const secretMessage = localStorage.getItem(key);
+
+    if(secretMessage) {
+        document.getElementById("box").innerHTML = `
+            <h3>Secret Message</h3>
+            <p>${secretMessage}</p>
+            <button onclick="destroyMessage('${key}')">OK</button>
+        `;
+
+        // Auto delete after 1 minute
+        setTimeout(() => {
+            localStorage.removeItem(key);
+            document.getElementById("box").innerHTML =
+                "<h3>Message Expired ⏳</h3>";
+        }, 60000); // 1 minute
+    } else {
+        document.getElementById("box").innerHTML =
+            "<h3>This message no longer exists ❌</h3>";
+    }
+}
+
+function destroyMessage(key) {
+    localStorage.removeItem(key);
+    document.getElementById("box").innerHTML =
+        "<h3>Message Deleted Permanently ✔</h3>";
+}
+</script>
+
+</body>
+</html>
